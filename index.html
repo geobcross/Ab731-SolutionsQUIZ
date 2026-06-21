@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AB-731 — Match the AI Solution to the Use Case</title>
+<style>
+  :root{
+    --blue:#0067b8; --blue-dark:#004e8c; --ink:#201f1e; --muted:#605e5c;
+    --line:#e1dfdd; --bg:#f3f2f1; --card:#ffffff; --good:#107c10; --good-bg:#dff6dd;
+    --bad:#a4262c; --bad-bg:#fde7e9; --accent:#8661c5; --shadow:0 1.6px 3.6px rgba(0,0,0,.12),0 .3px .9px rgba(0,0,0,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:22px 18px 60px}
+
+  header{background:linear-gradient(120deg,#004e8c,#0067b8 55%,#8661c5);color:#fff;border-radius:14px;
+    padding:22px 26px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  header h1{margin:0 0 4px;font-size:1.55rem;font-weight:700;letter-spacing:.2px}
+  header .sub{opacity:.92;font-size:.98rem;font-weight:400}
+  header .pill{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    padding:3px 10px;border-radius:999px;font-size:.74rem;font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-bottom:10px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+    margin:16px 0 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow)}
+  .stat{display:flex;align-items:center;gap:8px;font-size:.92rem}
+  .stat b{font-size:1.15rem}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.15rem;color:var(--blue-dark)}
+  .timer.warn{color:#b35900}
+  .timer.danger{color:var(--bad)}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button{font-family:inherit;font-size:.9rem;font-weight:600;border-radius:8px;border:1px solid var(--blue);
+    background:var(--blue);color:#fff;padding:9px 16px;cursor:pointer;transition:.15s;box-shadow:var(--shadow)}
+  button:hover{background:var(--blue-dark);border-color:var(--blue-dark)}
+  button.ghost{background:#fff;color:var(--blue-dark);border-color:#c7c6c4}
+  button.ghost:hover{background:#f3f2f1}
+  button:disabled{opacity:.45;cursor:not-allowed}
+
+  .how{background:#eef6fc;border:1px solid #cfe4f5;border-left:4px solid var(--blue);border-radius:10px;
+    padding:11px 16px;margin:10px 0 18px;font-size:.9rem;color:#1b3b54}
+  .how b{color:var(--blue-dark)}
+
+  /* Tray */
+  .tray{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;box-shadow:var(--shadow);margin-bottom:18px}
+  .tray h2{margin:0 0 4px;font-size:1rem;color:var(--blue-dark)}
+  .tray p{margin:0 0 12px;font-size:.82rem;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;min-height:46px}
+
+  .chip{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--accent);
+    color:#3a2a5d;border-radius:999px;padding:8px 14px;font-size:.88rem;font-weight:600;cursor:grab;
+    user-select:none;touch-action:none;box-shadow:var(--shadow);transition:transform .08s,box-shadow .12s}
+  .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+  .chip:active{cursor:grabbing}
+  .chip.dragging{opacity:.45}
+  .chip.selected{outline:3px solid #ffb900;outline-offset:1px;transform:translateY(-1px)}
+  .chip.placed{cursor:grab}
+
+  /* Scenarios */
+  .cards{display:grid;gap:14px}
+  .scn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+    box-shadow:var(--shadow);display:grid;grid-template-columns:1fr 250px;gap:16px;align-items:center}
+  @media(max-width:680px){.scn{grid-template-columns:1fr}}
+  .scn .txt{font-size:.95rem}
+  .scn .num{display:inline-block;background:var(--blue);color:#fff;font-size:.72rem;font-weight:700;
+    border-radius:6px;padding:1px 8px;margin-bottom:6px}
+  .scn .why{display:none;margin-top:9px;font-size:.84rem;border-radius:8px;padding:8px 11px}
+  .scn.revealed .why{display:block}
+  .scn .why.ok{background:var(--good-bg);color:#0b5e0b;border:1px solid #a7e3a7}
+  .scn .why.no{background:var(--bad-bg);color:#7a1c20;border:1px solid #f1b9bc}
+  .scn .why .ans{font-weight:700}
+
+  .drop{min-height:54px;border:2px dashed #c7c6c4;border-radius:10px;display:flex;align-items:center;
+    justify-content:center;padding:8px;text-align:center;color:#a19f9d;font-size:.82rem;
+    transition:.15s;background:#faf9f8}
+  .drop.over{border-color:var(--blue);background:#eaf3fb;color:var(--blue-dark)}
+  .drop.filled{border-style:solid}
+  .scn.correct .drop{border-color:var(--good);background:var(--good-bg)}
+  .scn.wrong .drop{border-color:var(--bad);background:var(--bad-bg)}
+  .scn.correct .drop .chip{border-color:var(--good);color:#0b5e0b}
+  .scn.correct .drop .chip .dot{background:var(--good)}
+  .scn.wrong .drop .chip{border-color:var(--bad);color:#7a1c20}
+  .scn.wrong .drop .chip .dot{background:var(--bad)}
+  .mark{font-weight:800;margin-left:6px}
+
+  /* Result banner */
+  .result{display:none;margin:18px 0 0;border-radius:12px;padding:18px 20px;text-align:center;box-shadow:var(--shadow)}
+  .result.show{display:block}
+  .result h2{margin:.1rem 0 .3rem;font-size:1.5rem}
+  .result p{margin:.2rem 0;font-size:.95rem}
+  .result .score{font-size:2.4rem;font-weight:800;line-height:1}
+  .result.win{background:var(--good-bg);border:1px solid #a7e3a7;color:#0b5e0b}
+  .result.mid{background:#fff4ce;border:1px solid #f5e2a3;color:#6b5300}
+  .result.low{background:var(--bad-bg);border:1px solid #f1b9bc;color:#7a1c20}
+
+  footer{margin-top:26px;text-align:center;font-size:.78rem;color:var(--muted)}
+  footer a{color:var(--blue-dark)}
+  .sronly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="pill">AB-731 · AI Transformation Leader</span>
+    <h1>Match the AI Solution to the Use Case</h1>
+    <div class="sub">Drive AI transformation in your organisation — pick the right layer of Microsoft's AI stack for each business need.</div>
+  </header>
+
+  <div class="how">
+    <b>How to play:</b> Drag each AI solution from the tray onto the business scenario it best fits.
+    On a touch screen, <b>tap a solution to pick it up, then tap a scenario</b> to drop it. When all 8 are placed, hit
+    <b>Check answers</b>. Aim to finish in about 10 minutes.
+  </div>
+
+  <div class="bar">
+    <div class="stat">⏱️ <span>Time left</span> <span class="timer" id="timer">10:00</span></div>
+    <div class="stat">📌 <span>Placed</span> <b id="placedCount">0</b><span>/ 8</span></div>
+    <div class="btns">
+      <button id="checkBtn" disabled>Check answers</button>
+      <button id="resetBtn" class="ghost">Shuffle &amp; restart</button>
+    </div>
+  </div>
+
+  <div class="tray">
+    <h2>AI solutions</h2>
+    <p>Each solution matches exactly one scenario. Drag — or tap to pick up, then tap a scenario.</p>
+    <div class="chips" id="tray"></div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="result" id="result" role="status" aria-live="polite"></div>
+
+  <footer>
+    Built for AB-731 “Drive AI transformation in your organisation”. Scenarios map to Microsoft's AI stack:
+    Microsoft 365 Copilot · Copilot Studio · Azure OpenAI in Foundry · Azure AI Search (RAG) · Azure AI Foundry ·
+    Microsoft Copilot (Chat) · Microsoft Graph · fine-tuning. Concepts based on the public
+    <a href="https://learn.microsoft.com/en-us/training/courses/ab-731t00" target="_blank" rel="noopener">Microsoft Learn AB-731 course</a>.
+  </footer>
+</div>
+
+<script>
+// ---- Content: solutions + scenarios (grounded in AB-731 AI-stack mapping) ----
+const SOLUTIONS = {
+  m365copilot:  "Microsoft 365 Copilot",
+  copilotstudio:"Microsoft Copilot Studio",
+  azureopenai:  "Azure OpenAI in Foundry Models",
+  aisearch:     "Azure AI Search (RAG)",
+  foundry:      "Azure AI Foundry",
+  copilotchat:  "Microsoft Copilot (Chat)",
+  graph:        "Microsoft Graph",
+  finetune:     "A fine-tuned model"
+};
+
+const SCENARIOS = [
+  { id:"m365copilot",
+    text:"A sales manager wants to summarise a 50-email thread, draft a reply, and turn it into a recap deck — working right inside Outlook, Word and PowerPoint, grounded in their own work files and chats.",
+    why:"This is everyday productivity for a licensed employee, grounded in their Microsoft 365 data — the “buy” path. No custom build needed." },
+  { id:"copilotstudio",
+    text:"HR wants a self-service chatbot in Teams that answers leave-policy questions and files time-off requests by connecting to the HR system — built by makers, with no pro-code team.",
+    why:"A custom conversational agent with connectors to a line-of-business system is the classic “extend” scenario — low-code agent building." },
+  { id:"azureopenai",
+    text:"A product team needs to embed a generative-AI assistant directly into their customer-facing mobile app, with full control over the model, prompts and endpoints via API.",
+    why:"Fully custom, code-first, embedded in their own app with model-level control — the “build” path using Azure's foundation models." },
+  { id:"aisearch",
+    text:"A custom AI app keeps inventing answers. The team needs it to ground every response in the company's 10,000 product manuals so replies stay accurate and current — without retraining the model.",
+    why:"Grounding answers in your own up-to-date documents at query time is retrieval-augmented generation (RAG) — the retrieval/grounding layer." },
+  { id:"foundry",
+    text:"An AI platform team needs one place to evaluate output quality, test for safety and bias, and manage the model lifecycle from pilot to production.",
+    why:"Evaluation, safety testing, governance and lifecycle management of AI solutions is the platform/governance layer." },
+  { id:"copilotchat",
+    text:"A contractor with no access to internal company data just needs help brainstorming and drafting public marketing copy, using AI grounded in the web — with enterprise data protection on chats.",
+    why:"Web-grounded chat for users who don't need organisational-data grounding — the broadly-available Copilot chat experience with commercial data protection." },
+  { id:"graph",
+    text:"A Copilot solution needs live enterprise context — who reports to whom, recent documents and meetings — while showing each user only the data they're permitted to see.",
+    why:"Enterprise content, identity and per-user security trimming come from the connective layer that grounds Copilot in organisational data." },
+  { id:"finetune",
+    text:"A bank needs the model to reply in one very specific tone, structure and format for every regulatory letter — a consistent behaviour that prompting and grounding alone can't reliably enforce.",
+    why:"When you need to bake in a consistent style/format/behaviour (not new facts), adapting the model itself — fine-tuning — is the right call, vs RAG which adds knowledge." }
+];
+
+// ---- State ----
+let selectedChip = null;       // tap-to-place selection
+let revealed = false;
+let timeLeft = 600;            // 10 minutes
+let timerId = null;
+let started = false;
+
+const trayEl   = document.getElementById('tray');
+const cardsEl  = document.getElementById('cards');
+const timerEl  = document.getElementById('timer');
+const placedEl = document.getElementById('placedCount');
+const checkBtn = document.getElementById('checkBtn');
+const resetBtn = document.getElementById('resetBtn');
+const resultEl = document.getElementById('result');
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function makeChip(id){
+  const c=document.createElement('div');
+  c.className='chip'; c.draggable=true; c.dataset.id=id; c.tabIndex=0;
+  c.innerHTML='<span class="dot"></span>'+SOLUTIONS[id]+'<span class="mark"></span>';
+  // native drag
+  c.addEventListener('dragstart',e=>{ if(revealed){e.preventDefault();return;} e.dataTransfer.setData('text/plain',id); c.classList.add('dragging'); });
+  c.addEventListener('dragend',()=>c.classList.remove('dragging'));
+  // tap / click to pick up
+  c.addEventListener('click',e=>{ if(revealed)return; e.stopPropagation(); selectChip(c); });
+  c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();selectChip(c);} });
+  return c;
+}
+
+function selectChip(c){
+  if(selectedChip===c){ c.classList.remove('selected'); selectedChip=null; return; }
+  if(selectedChip) selectedChip.classList.remove('selected');
+  selectedChip=c; c.classList.add('selected');
+  ensureTimer();
+}
+
+function build(){
+  clearInterval(timerId); started=false; timeLeft=600; revealed=false; selectedChip=null;
+  timerEl.textContent='10:00'; timerEl.className='timer';
+  resultEl.className='result'; resultEl.innerHTML='';
+  checkBtn.disabled=true; checkBtn.textContent='Check answers';
+  trayEl.innerHTML=''; cardsEl.innerHTML='';
+
+  // tray chips (shuffled)
+  shuffle(Object.keys(SOLUTIONS)).forEach(id=>trayEl.appendChild(makeChip(id)));
+
+  // scenario cards (shuffled order)
+  shuffle(SCENARIOS).forEach((s,i)=>{
+    const card=document.createElement('div'); card.className='scn'; card.dataset.answer=s.id;
+    const left=document.createElement('div'); left.className='txt';
+    left.innerHTML='<span class="num">Scenario '+(i+1)+'</span><div>'+s.text+'</div>'+
+                   '<div class="why" data-why="'+encodeURIComponent(s.why)+'"></div>';
+    const drop=document.createElement('div'); drop.className='drop'; drop.textContent='Drop a solution here';
+
+    drop.addEventListener('dragover',e=>{ if(revealed)return; e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+    drop.addEventListener('drop',e=>{ e.preventDefault(); drop.classList.remove('over');
+      if(revealed)return; const id=e.dataTransfer.getData('text/plain'); placeById(id,drop); });
+    drop.addEventListener('click',()=>{ if(revealed)return;
+      if(selectedChip){ placeChip(selectedChip,drop); selectedChip.classList.remove('selected'); selectedChip=null; }
+    });
+
+    card.appendChild(left); card.appendChild(drop);
+    cardsEl.appendChild(card);
+  });
+  updatePlaced();
+}
+
+function findChip(id){ return document.querySelector('.chip[data-id="'+id+'"]'); }
+
+function placeById(id,drop){ const chip=findChip(id); if(chip) placeChip(chip,drop); }
+
+function placeChip(chip,drop){
+  ensureTimer();
+  // if drop already holds a chip, send it back to tray
+  const existing=drop.querySelector('.chip');
+  if(existing && existing!==chip) trayEl.appendChild(existing);
+  chip.classList.add('placed');
+  drop.classList.add('filled'); drop.textContent='';
+  drop.appendChild(chip);
+  updatePlaced();
+}
+
+// returning a placed chip to the tray by tapping it when nothing is being placed
+trayEl.addEventListener('click',()=>{ /* tray click clears selection target only */ });
+document.addEventListener('click',e=>{
+  const chip=e.target.closest('.chip.placed');
+  if(chip && !revealed && !selectedChip){ // tap a placed chip -> pop back to tray
+    const drop=chip.parentElement;
+    trayEl.appendChild(chip); chip.classList.remove('placed','selected');
+    if(drop && drop.classList.contains('drop')){ drop.classList.remove('filled'); drop.textContent='Drop a solution here'; }
+    updatePlaced();
+  }
+});
+
+function updatePlaced(){
+  const n=cardsEl.querySelectorAll('.drop .chip').length;
+  placedEl.textContent=n;
+  checkBtn.disabled = n!==SCENARIOS.length || revealed;
+}
+
+function ensureTimer(){
+  if(started||revealed) return; started=true;
+  timerId=setInterval(()=>{
+    timeLeft--;
+    const m=Math.floor(timeLeft/60), s=timeLeft%60;
+    timerEl.textContent=m+':'+String(s).padStart(2,'0');
+    timerEl.className='timer'+(timeLeft<=60?' danger':timeLeft<=120?' warn':'');
+    if(timeLeft<=0){ clearInterval(timerId); reveal(true); }
+  },1000);
+}
+
+function reveal(timeUp){
+  revealed=true; clearInterval(timerId); checkBtn.disabled=true; selectedChip=null;
+  let score=0;
+  cardsEl.querySelectorAll('.scn').forEach(card=>{
+    const want=card.dataset.answer;
+    const chip=card.querySelector('.drop .chip');
+    const got=chip?chip.dataset.id:null;
+    const whyEl=card.querySelector('.why');
+    const whyText=decodeURIComponent(whyEl.dataset.why);
+    card.classList.add('revealed');
+    if(got===want){
+      score++; card.classList.add('correct');
+      if(chip) chip.querySelector('.mark').textContent='✓';
+      whyEl.className='why ok';
+      whyEl.innerHTML='<span class="ans">✓ Correct — '+SOLUTIONS[want]+'.</span> '+whyText;
+    }else{
+      card.classList.add('wrong');
+      if(chip) chip.querySelector('.mark').textContent='✗';
+      whyEl.className='why no';
+      whyEl.innerHTML='<span class="ans">✗ Best fit: '+SOLUTIONS[want]+'.</span> '+whyText;
+    }
+  });
+  showResult(score,timeUp);
+}
+
+function showResult(score,timeUp){
+  const total=SCENARIOS.length;
+  const pct=Math.round(score/total*100);
+  const used=600-timeLeft; const m=Math.floor(used/60), s=used%60;
+  let cls,msg;
+  if(score===total){cls='win';msg="Perfect — you've nailed the AB-731 solution-mapping skill.";}
+  else if(score>=6){cls='win';msg="Strong work — you've got the Microsoft AI stack well mapped.";}
+  else if(score>=4){cls='mid';msg="Good start — review the “best fit” notes below to sharpen Buy vs Extend vs Build.";}
+  else{cls='low';msg="Worth another round — read the reasoning on each card, then reshuffle and retry.";}
+  resultEl.className='result show '+cls;
+  resultEl.innerHTML='<div class="score">'+score+' / '+total+'</div>'+
+    '<h2>'+pct+'%</h2><p>'+(timeUp?'⏰ Time! ':'')+msg+'</p>'+
+    '<p>Completed in '+m+':'+String(s).padStart(2,'0')+'. Scroll up to see the answer on each scenario.</p>';
+  resultEl.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+checkBtn.addEventListener('click',()=>reveal(false));
+resetBtn.addEventListener('click',build);
+build();
+</script>
+</body>
+</html>
